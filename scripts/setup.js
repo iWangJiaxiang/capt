@@ -137,28 +137,20 @@ async function main() {
 
 		const FFMPEG_VERSION = "7.1";
 		const FFMPEG_ZIP_NAME = `ffmpeg-${FFMPEG_VERSION}-full_build-shared`;
-		const FFMPEG_ZIP_URL = `https://github.com/GyanD/codexffmpeg/releases/download/${FFMPEG_VERSION}/${FFMPEG_ZIP_NAME}.zip`;
-
-		await fs.mkdir(targetDir, { recursive: true });
-
-		let downloadedFfmpeg = false;
-		const ffmpegZip = `ffmpeg-${FFMPEG_VERSION}.zip`;
-		const ffmpegZipPath = path.join(targetDir, ffmpegZip);
-		if (!(await fileExists(ffmpegZipPath))) {
-			const ffmpegZipBytes = await fetch(FFMPEG_ZIP_URL)
-				.then((r) => r.blob())
-				.then((b) => b.arrayBuffer());
-			await fs.writeFile(ffmpegZipPath, Buffer.from(ffmpegZipBytes));
-			console.log(`Downloaded ${ffmpegZip}`);
-			downloadedFfmpeg = true;
-		} else console.log(`Using cached ${ffmpegZip}`);
+		const ffmpegAsset = {
+			name: `ffmpeg-${FFMPEG_VERSION}.zip`,
+			url: `https://github.com/GyanD/codexffmpeg/releases/download/${FFMPEG_VERSION}/${FFMPEG_ZIP_NAME}.zip`,
+			sha256:
+				"fedf38dbdd00fa189da06afb0abba69a19312412e05fa2e8e89b3c06aafebcdc",
+		};
+		const downloadedFfmpeg = !(await fileExists(
+			path.join(targetDir, ffmpegAsset.name),
+		));
+		const ffmpegZipPath = await downloadVerifiedAsset(ffmpegAsset);
 
 		const ffmpegDir = path.join(targetDir, "ffmpeg");
 		if (!(await fileExists(ffmpegDir)) || downloadedFfmpeg) {
-			await exec(
-				`Expand-Archive -Path "${ffmpegZipPath}" -DestinationPath "${targetDir}" -Force`,
-				{ shell: "powershell.exe" },
-			);
+			await extractWindowsZip(ffmpegZipPath, targetDir);
 			await fs.rm(ffmpegDir, { recursive: true, force: true }).catch(() => {});
 			await fs.rename(path.join(targetDir, FFMPEG_ZIP_NAME), ffmpegDir);
 			console.log("Extracted ffmpeg");
@@ -452,10 +444,7 @@ async function prepareOnnxRuntime(version, runtimeId, libraries) {
 	const nativeEntry = `runtimes/${runtimeId}/native`;
 	await fs.rm(extractDir, { recursive: true, force: true });
 	if (process.platform === "win32")
-		await exec(
-			`Expand-Archive -Path "${archivePath}" -DestinationPath "${extractDir}" -Force`,
-			{ shell: "powershell.exe" },
-		);
+		await extractWindowsZip(archivePath, extractDir);
 	else
 		await execFile("unzip", [
 			"-o",
@@ -565,10 +554,7 @@ async function setupWindowsDxc() {
 
 	if (currentMarker !== marker || missingAssets.length > 0) {
 		await fs.rm(extractDir, { recursive: true, force: true }).catch(() => {});
-		await exec(
-			`Expand-Archive -Path "${archivePath}" -DestinationPath "${extractDir}" -Force`,
-			{ shell: "powershell.exe" },
-		);
+		await extractWindowsZip(archivePath, extractDir);
 		await fs.rm(outputDir, { recursive: true, force: true }).catch(() => {});
 		await fs.mkdir(outputDir, { recursive: true });
 		for (const file of files)
@@ -599,6 +585,12 @@ async function setupWindowsDxc() {
 			);
 	}
 	console.log("Copied DXC DLLs to target profile directories");
+}
+
+async function extractWindowsZip(archivePath, directory) {
+	const tar = path.join(env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
+	await fs.mkdir(directory, { recursive: true });
+	await execFile(tar, ["-xf", archivePath, "-C", directory]);
 }
 
 async function downloadVerifiedAsset(asset) {

@@ -69,7 +69,7 @@ jobs:
           rustc --version
           rustup target add "$RUST_TARGET_TRIPLE"
 
-      - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: preview-${{ matrix.target }}
 
@@ -88,7 +88,7 @@ jobs:
           bun run build:tauri --target "$RUST_TARGET_TRIPLE"
           --config src-tauri/tauri.prod.conf.json --bundles "$BUNDLES"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: preview-${{ matrix.target }}
           path: |
@@ -108,7 +108,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: preview-*
           path: release-assets
