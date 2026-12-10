@@ -3618,7 +3618,7 @@ pub(crate) mod strict_instant {
                             PresignedS3PutRequest {
                                 video_id: self.video_id.into(),
                                 subpath: path.into(),
-                                method: PresignedS3PutRequestMethod::Put,
+                                method: api::PresignedS3PutRequestMethod::Put,
                                 meta: None,
                             },
                         )
